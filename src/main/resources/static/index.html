@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K8s AI-Powered Self-Healing Dashboard</title>
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.15);
+            --secondary: #06b6d4;
+            --secondary-glow: rgba(6, 182, 212, 0.15);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --color-healthy: #10b981;
+            --color-crashing: #ef4444;
+            --color-healing: #f59e0b;
+            --color-escalated: #ec4899;
+            --shadow-glow: 0 0 20px rgba(139, 92, 246, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.08) 0%, transparent 40%);
+        }
+
+        header {
+            padding: 2rem 4rem;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(8px);
+            background-color: rgba(11, 15, 25, 0.5);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-title h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 30%, #a78bfa 70%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .status-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--color-crashing);
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.active {
+            background-color: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--color-healthy);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
+        }
+
+        .status-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: currentColor;
+            display: inline-block;
+        }
+
+        .status-badge.active .dot {
+            animation: pulse-green 1.5s infinite;
+        }
+
+        .api-key-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--card-border);
+            padding: 0.25rem 0.5rem 0.25rem 1rem;
+            border-radius: 12px;
+        }
+
+        .api-key-container label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .api-key-container input {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            padding: 0.4rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            width: 180px;
+            outline: none;
+        }
+
+        .api-key-container button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .api-key-container button:hover {
+            opacity: 0.9;
+            box-shadow: var(--shadow-glow);
+        }
+
+        main {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+            header {
+                padding: 1.5rem 2rem;
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+            .header-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        /* Common Card Style */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 1.8rem;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(139, 92, 246, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Topology Grid */
+        .pod-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            grid-column: 1 / -1;
+        }
+
+        .pod-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 1.5rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            overflow: hidden;
+        }
+
+        .pod-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background-color: var(--color-healthy);
+            transition: background-color 0.3s ease;
+        }
+
+        /* Status overrides */
+        .pod-card.status-healthy::before { background-color: var(--color-healthy); }
+        .pod-card.status-crashing::before { background-color: var(--color-crashing); }
+        .pod-card.status-healing::before { background-color: var(--color-healing); }
+        .pod-card.status-escalated::before { background-color: var(--color-escalated); }
+
+        .pod-card.status-crashing {
+            animation: card-shake 0.4s ease-in-out;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .pod-card.status-healing {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.2);
+            animation: card-pulse-healing 2s infinite;
+        }
+
+        .pod-card.status-healing::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(245, 158, 11, 0.08),
+                transparent
+            );
+            animation: scanning 1.5s infinite;
+        }
+
+        .pod-card.status-escalated {
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.2);
+            border-color: rgba(236, 72, 153, 0.3);
+            animation: card-pulse-escalated 2s infinite;
+        }
+
+        .pod-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .pod-info h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .pod-info span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            display: inline-block;
+            margin-top: 0.2rem;
+        }
+
+        .pod-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            text-transform: uppercase;
+        }
+
+        .pod-badge.healthy { background: rgba(16, 185, 129, 0.1); color: var(--color-healthy); }
+        .pod-badge.crashing { background: rgba(239, 68, 68, 0.1); color: var(--color-crashing); }
+        .pod-badge.healing { background: rgba(245, 158, 11, 0.1); color: var(--color-healing); }
+        .pod-badge.escalated { background: rgba(236, 72, 153, 0.1); color: var(--color-escalated); }
+
+        .pod-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 0.8rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .metric-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: white;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .pod-footer-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            padding-top: 0.75rem;
+        }
+
+        .crash-counter {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-weight: 600;
+        }
+
+        .crash-counter.warn {
+            color: var(--color-healing);
+        }
+
+        .crash-counter.critical {
+            color: var(--color-crashing);
+            animation: pulse-text 1s infinite alternate;
+        }
+
+        /* Controls Card */
+        .controls-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        select, input[type="text"], textarea {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--card-border);
+            color: white;
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        select option {
+            background-color: #111827;
+            color: var(--text-main);
+        }
+
+        select:focus, input[type="text"]:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px var(--primary-glow);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        textarea {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            box-shadow: none;
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        /* Diagnosis Panel */
+        .diag-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 300px;
+            color: var(--text-muted);
+            text-align: center;
+            gap: 1rem;
+            border: 2px dashed rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 2rem;
+        }
+
+        .diag-placeholder svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--text-muted);
+            opacity: 0.4;
+        }
+
+        .diagnosis-result {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .diag-box {
+            background: rgba(139, 92, 246, 0.05);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            padding: 1.2rem;
+            border-radius: 16px;
+        }
+
+        .diag-box h4 {
+            color: #a78bfa;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .diag-box p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .yaml-box {
+            background: #060913;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 1.2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .yaml-box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.8rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding-bottom: 0.5rem;
+        }
+
+        .yaml-box-header span {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .yaml-box pre {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #38bdf8;
+            overflow-x: auto;
+            line-height: 1.4;
+            max-height: 250px;
+        }
+
+        /* Escalation Box */
+        .escalation-alert {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+            border: 2px solid var(--color-escalated);
+            border-radius: 20px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            animation: pulse-border-pink 2s infinite;
+        }
+
+        .escalation-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: var(--color-escalated);
+            font-weight: 800;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+        }
+
+        .escalation-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.8rem;
+            border-radius: 12px;
+        }
+
+        .escalation-meta div {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.1rem 0;
+        }
+
+        .escalation-actions-list {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            padding-left: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        /* Log Console Card */
+        .console-card {
+            grid-column: 1 / -1;
+        }
+
+        .console-stream {
+            background: #05070e;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.2rem;
+            height: 220px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.8);
+        }
+
+        .log-entry {
+            display: flex;
+            gap: 0.8rem;
+            word-break: break-all;
+        }
+
+        .log-time {
+            color: var(--secondary);
+            flex-shrink: 0;
+        }
+
+        .log-msg {
+            color: var(--text-main);
+        }
+
+        .log-msg.warn { color: var(--color-healing); }
+        .log-msg.error { color: var(--color-crashing); }
+        .log-msg.success { color: var(--color-healthy); }
+
+        /* Loader Animation */
+        .loader-spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* Animations */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse-green {
+            0% { transform: scale(0.95); opacity: 0.5; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); opacity: 0.5; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        @keyframes card-shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        @keyframes card-pulse-escalated {
+            0% { border-color: rgba(236, 72, 153, 0.3); box-shadow: 0 0 25px rgba(236, 72, 153, 0.2); }
+            50% { border-color: rgba(236, 72, 153, 0.8); box-shadow: 0 0 35px rgba(236, 72, 153, 0.4); }
+            100% { border-color: rgba(236, 72, 153, 0.3); box-shadow: 0 0 25px rgba(236, 72, 153, 0.2); }
+        }
+
+        @keyframes pulse-border-pink {
+            0% { border-color: rgba(236, 72, 153, 0.5); }
+            50% { border-color: rgba(236, 72, 153, 1); box-shadow: 0 0 15px rgba(236, 72, 153, 0.3); }
+            100% { border-color: rgba(236, 72, 153, 0.5); }
+        }
+
+        @keyframes pulse-text {
+            0% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes card-pulse-healing {
+            0% { border-color: rgba(245, 158, 11, 0.2); box-shadow: 0 0 20px rgba(245, 158, 11, 0.1); }
+            50% { border-color: rgba(245, 158, 11, 0.6); box-shadow: 0 0 30px rgba(245, 158, 11, 0.3); }
+            100% { border-color: rgba(245, 158, 11, 0.2); box-shadow: 0 0 20px rgba(245, 158, 11, 0.1); }
+        }
+
+        @keyframes scanning {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            <h1>☸️ K8s AI-Powered Self-Healing Agent</h1>
+            <p>Automated telemetry diagnostics & runtime resource scaling</p>
+        </div>
+        <div class="header-actions">
+            <!-- API Status Badge -->
+            <div id="aiStatusBadge" class="status-badge">
+                <span class="dot"></span>
+                <span id="aiStatusText">AI Fallback Active</span>
+            </div>
+            
+            <!-- Dynamic API Key Input -->
+            <div class="api-key-container">
+                <label for="apiKeyInput">Gemini Key:</label>
+                <input type="password" id="apiKeyInput" placeholder="Paste API Key here..." autocomplete="off">
+                <button onclick="saveApiKey()">Save</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        
+        <!-- Live Cluster Topology (Full Width top row) -->
+        <section class="pod-grid" id="podGridContainer">
+            <!-- Pod Cards injected dynamically here -->
+            <div class="pod-card status-healthy">
+                <div class="pod-header">
+                    <div class="pod-info">
+                        <h3>web-frontend-7c9db4</h3>
+                        <span>Namespace: production</span>
+                    </div>
+                    <span class="pod-badge healthy">Healthy</span>
+                </div>
+                <div class="pod-metrics">
+                    <div class="metric-item">
+                        <span class="metric-label">Memory Limit</span>
+                        <span class="metric-value">512Mi</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-label">CPU Limit</span>
+                        <span class="metric-value">500m</span>
+                    </div>
+                </div>
+                <div class="pod-footer-meta">
+                    <span class="crash-counter">0 Crashes</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Simulation Controls Column -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">🎮 Crash Simulator Console</h2>
+            </div>
+            
+            <div class="controls-form">
+                <div class="form-group">
+                    <label for="podSelect">Select Target Pod</label>
+                    <select id="podSelect">
+                        <!-- Dynamic pod options -->
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="failureProfileSelect">Failure Profile Template</label>
+                    <select id="failureProfileSelect" onchange="applyFailureTemplate()">
+                        <option value="oom">OutOfMemoryError (Heap Leak)</option>
+                        <option value="cpu">CPU Starvation (Thread Deadlock)</option>
+                        <option value="db">DB Credentials Failure (Config Error)</option>
+                        <option value="custom">Custom Log Snippet</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="reasonInput">Failure Reason (K8s Status)</label>
+                    <input type="text" id="reasonInput" value="OOMKilled" placeholder="e.g. OOMKilled, Error, CrashLoopBackOff">
+                </div>
+
+                <div class="form-group">
+                    <label for="logSnippetInput">Pod Standard Error Log Snippet</label>
+                    <textarea id="logSnippetInput" placeholder="Simulated crash stderr stack trace..."></textarea>
+                </div>
+
+                <div class="form-row">
+                    <button class="btn btn-secondary" onclick="resetSimulation()">🔄 Reset Cluster</button>
+                    <button class="btn" id="simulateBtn" onclick="triggerCrash()">
+                        <span id="btnText">⚡ Trigger Crash Event</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Diagnostics & Recommendation Column -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">🤖 SRE AI Diagnostics Engine</h2>
+            </div>
+            
+            <div id="aiOutputContainer" style="display: flex; flex-direction: column; gap: 1.5rem; height: 100%;">
+                <div class="diag-placeholder">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke-linecap="round"/>
+                    </svg>
+                    <p>No telemetry received yet.<br>Trigger a pod crash in the console to prompt AI diagnosis.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Terminal Console Stream (Full Width bottom row) -->
+        <section class="card console-card">
+            <div class="card-header">
+                <h2 class="card-title">📋 Live Agent Event Logs</h2>
+                <button class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; margin: 0;" onclick="clearConsoleUi()">Clear Console</button>
+            </div>
+            <div class="console-stream" id="logConsoleStream">
+                <!-- Log entries injected here -->
+                <div class="log-entry"><span class="log-time">[System]</span><span class="log-msg">Connecting to cluster controller...</span></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const API_BASE = (window.location.protocol === 'file:' || window.location.hostname === '') 
+            ? 'http://localhost:8080/api' 
+            : '/api';
+        
+        let isAnimating = false;
+        let renderedLogsCount = 0;
+        let lastLogsLength = 0;
+
+        // Predefined templates
+        const TEMPLATES = {
+            oom: {
+                reason: 'OOMKilled',
+                log: 'FATAL ERROR: java.lang.OutOfMemoryError: Java heap space. Heap allocations reached maximum threshold of 512Mi. JVM shutting down.'
+            },
+            cpu: {
+                reason: 'CpuStarvation',
+                log: 'ThreadState: RUNNABLE. High response times (>2500ms). CPU utilization pegged at 99.8%. JVM CPU starvation threshold exceeded.'
+            },
+            db: {
+                reason: 'ConfigFailure',
+                log: 'CRITICAL: java.io.FileNotFoundException: config/db-creds.json (Access Denied). Unable to fetch database connection settings.'
+            },
+            custom: {
+                reason: 'Error',
+                log: 'Enter custom crash log stack trace here...'
+            }
+        };
+
+        // Initialize Page
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log("=== Dashboard Initializing ===");
+            console.log("failureProfileSelect options count:", document.getElementById('failureProfileSelect').options.length);
+
+            // Load saved API Key from sessionStorage if available
+            const savedKey = sessionStorage.getItem('gemini_api_key');
+            if (savedKey) {
+                document.getElementById('apiKeyInput').value = savedKey;
+            }
+
+            applyFailureTemplate();
+            refreshState();
+
+            // Periodic cluster state synchronization (polls every 3 seconds if not actively animating)
+            setInterval(() => {
+                if (!isAnimating) {
+                    refreshState();
+                }
+            }, 3000);
+        });
+
+        function applyFailureTemplate() {
+            const profile = document.getElementById('failureProfileSelect').value;
+            const template = TEMPLATES[profile];
+            if (template) {
+                document.getElementById('reasonInput').value = template.reason;
+                document.getElementById('logSnippetInput').value = template.log;
+            }
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('apiKeyInput').value;
+            if (val) {
+                sessionStorage.setItem('gemini_api_key', val);
+                addLogEntry('Saved custom Gemini API key in browser session.', 'success');
+                refreshState();
+            } else {
+                sessionStorage.removeItem('gemini_api_key');
+                addLogEntry('Cleared custom Gemini API key. Falling back to backend key.', 'warn');
+                refreshState();
+            }
+        }
+
+        function clearConsoleUi() {
+            document.getElementById('logConsoleStream').innerHTML = '';
+            renderedLogsCount = lastLogsLength;
+        }
+
+        function addLogEntry(text, type = '') {
+            const stream = document.getElementById('logConsoleStream');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'log-time';
+            timeSpan.innerText = new Date().toLocaleTimeString();
+            
+            const msgSpan = document.createElement('span');
+            msgSpan.className = 'log-msg' + (type ? ' ' + type : '');
+            msgSpan.innerText = text;
+            
+            entry.appendChild(timeSpan);
+            entry.appendChild(msgSpan);
+            stream.appendChild(entry);
+            stream.scrollTop = stream.scrollHeight;
+        }
+
+        // Fetch application state
+        async function refreshState() {
+            try {
+                console.log("Fetching state from:", `${API_BASE}/state`);
+                const response = await fetch(`${API_BASE}/state`);
+                const data = await response.json();
+                console.log("State successfully fetched:", data);
+                renderUI(data);
+            } catch (err) {
+                console.error("Error fetching agent state:", err);
+                addLogEntry("Failed to retrieve live cluster state. Is backend running?", "error");
+            }
+        }
+
+        // Render entire UI based on state object
+        function renderUI(state) {
+            console.log("Rendering UI. Pod count:", state.pods ? state.pods.length : 0);
+            // 1. Update API status badge
+            const hasLocalKey = sessionStorage.getItem('gemini_api_key') !== null;
+            const isRealEnabled = state.isRealAiEnabled || hasLocalKey;
+            const badge = document.getElementById('aiStatusBadge');
+            const statusText = document.getElementById('aiStatusText');
+            
+            if (isRealEnabled) {
+                badge.className = "status-badge active";
+                statusText.innerText = hasLocalKey ? "Gemini Live (Session Key)" : "Gemini Live (Backend Key)";
+            } else {
+                badge.className = "status-badge";
+                statusText.innerText = "AI Fallback Active";
+            }
+
+            // 2. Render Pod Cards
+            const container = document.getElementById('podGridContainer');
+            container.innerHTML = '';
+
+            const podSelect = document.getElementById('podSelect');
+            const currentSelected = podSelect.value;
+            podSelect.innerHTML = '';
+
+            state.pods.forEach(pod => {
+                // Card UI
+                const card = document.createElement('div');
+                card.className = `pod-card status-${pod.status.toLowerCase()}`;
+                
+                let crashCountClass = '';
+                if (pod.crashCount === 1) crashCountClass = 'warn';
+                else if (pod.crashCount >= 2) crashCountClass = 'critical';
+
+                card.innerHTML = `
+                    <div class="pod-header">
+                        <div class="pod-info">
+                            <h3>${pod.name}</h3>
+                            <span>Namespace: ${pod.namespace}</span>
+                        </div>
+                        <span class="pod-badge ${pod.status.toLowerCase()}">${pod.status}</span>
+                    </div>
+                    <div class="pod-metrics">
+                        <div class="metric-item">
+                            <span class="metric-label">Memory Limit</span>
+                            <span class="metric-value">${pod.memoryLimit}</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">CPU Limit</span>
+                            <span class="metric-value">${pod.cpuLimit}</span>
+                        </div>
+                    </div>
+                    <div class="pod-footer-meta">
+                        <span class="crash-counter ${crashCountClass}">
+                            ⚠️ ${pod.crashCount} Crash${pod.crashCount === 1 ? '' : 'es'}
+                        </span>
+                    </div>
+                `;
+                container.appendChild(card);
+
+                // Option select
+                const option = document.createElement('option');
+                option.value = pod.name;
+                option.innerText = `${pod.name} (${pod.namespace})`;
+                podSelect.appendChild(option);
+            });
+
+            if (currentSelected && [...podSelect.options].some(o => o.value === currentSelected)) {
+                podSelect.value = currentSelected;
+            }
+
+            // 3. Process backend system logs (keep Console in sync)
+            if (state.systemLogs) {
+                lastLogsLength = state.systemLogs.length;
+                const stream = document.getElementById('logConsoleStream');
+                
+                if (state.systemLogs.length > renderedLogsCount) {
+                    const newLogs = state.systemLogs.slice(renderedLogsCount);
+                    newLogs.forEach(log => {
+                        const entry = document.createElement('div');
+                        entry.className = 'log-entry';
+                        
+                        let timeStr = '';
+                        let msgPart = log;
+                        try {
+                            if (log.startsWith('[') && log.includes(']')) {
+                                const closeBracket = log.indexOf(']');
+                                const timePart = log.substring(1, closeBracket);
+                                timeStr = new Date(timePart).toLocaleTimeString();
+                                msgPart = log.substring(closeBracket + 2);
+                            }
+                        } catch (e) {
+                            timeStr = new Date().toLocaleTimeString();
+                        }
+                        
+                        let type = '';
+                        if (msgPart.includes('CRITICAL') || msgPart.includes('🚨') || msgPart.includes('ERROR') || msgPart.includes('Failed')) type = 'error';
+                        else if (msgPart.includes('⚠️') || msgPart.includes('WARN')) type = 'warn';
+                        else if (msgPart.includes('🛠️') || msgPart.includes('Active') || msgPart.includes('Healthy') || msgPart.includes('✅') || msgPart.includes('succeeded')) type = 'success';
+
+                        entry.innerHTML = `<span class="log-time">[${timeStr || new Date().toLocaleTimeString()}]</span><span class="log-msg ${type}">${msgPart}</span>`;
+                        stream.appendChild(entry);
+                    });
+                    renderedLogsCount = state.systemLogs.length;
+                    stream.scrollTop = stream.scrollHeight;
+                }
+            }
+
+            // 4. Update AI Diagnostics Column with latest result
+            const aiContainer = document.getElementById('aiOutputContainer');
+            
+            const latestCrash = state.crashEvents[state.crashEvents.length - 1];
+            
+            if (!latestCrash) {
+                aiContainer.innerHTML = `
+                    <div class="diag-placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke-linecap="round"/>
+                        </svg>
+                        <p>No telemetry received yet.<br>Trigger a pod crash in the console to prompt AI diagnosis.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const targetPodName = latestCrash.podName;
+            const targetPod = state.pods.find(p => p.name === targetPodName);
+            const latestAction = state.healingActions.filter(a => a.podName === targetPodName).slice(-1)[0];
+            const latestTicket = state.escalationTickets.filter(t => t.podName === targetPodName).slice(-1)[0];
+
+            let contentHtml = '';
+
+            // Render Escalation Alert if escalated
+            if (targetPod && targetPod.status === 'Escalated' && latestTicket) {
+                contentHtml += `
+                    <div class="escalation-alert">
+                        <div class="escalation-header">
+                            🚨 CRITICAL SRE ESCALATION TICKET
+                        </div>
+                        <p style="font-size: 0.95rem; font-weight: 500;">
+                            Auto-healing suspended. Live diagnostics threshold breached for pod <strong>${targetPodName}</strong>.
+                        </p>
+                        <div class="escalation-meta">
+                            <div><span>Ticket ID:</span> <strong>${latestTicket.ticketId}</strong></div>
+                            <div><span>Crash Count:</span> <strong>${latestTicket.crashCount} / 3</strong></div>
+                            <div><span>Reason:</span> <strong>${latestTicket.reason}</strong></div>
+                            <div><span>Timestamp:</span> <strong>${new Date(latestTicket.timestamp).toLocaleString()}</strong></div>
+                        </div>
+                        <div style="font-size: 0.85rem; font-weight: 600; margin-top: 0.4rem;">Suspected Core Log:</div>
+                        <pre style="background: rgba(0,0,0,0.3); padding: 0.8rem; border-radius: 8px; font-family: 'Fira Code', monospace; font-size: 0.75rem; color: #f43f5e; overflow-x: auto; white-space: pre-wrap;">${latestTicket.logSnippet}</pre>
+                        <div style="font-size: 0.85rem; font-weight: 600; margin-top: 0.4rem;">Alert Channels Dispatched:</div>
+                        <ul class="escalation-actions-list">
+                            <li>📡 PagerDuty: Sent critical pager webhook alert</li>
+                            <li>📢 Slack Channel (#ops): Routed full diagnostic payload</li>
+                            <li>⛔ Gatekeeper: Suspended auto-apply cluster patches</li>
+                        </ul>
+                    </div>
+                `;
+            } else if (latestAction) {
+                contentHtml += `
+                    <div class="diagnosis-result">
+                        <div class="diag-box">
+                            <h4>AI Diagnosis & Explanation</h4>
+                            <p>${latestAction.description}</p>
+                        </div>
+                        <div class="yaml-box">
+                            <div class="yaml-box-header">
+                                <span>Simulated Resource Patch YAML</span>
+                                <span style="color: var(--color-healthy);">Spec Patch (Merged)</span>
+                            </div>
+                            <pre><code>${escapeHtml(latestAction.patchYaml)}</code></pre>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; font-size: 0.8rem; color: var(--text-muted); align-items: center; justify-content: center; background: rgba(255,255,255,0.02); padding: 0.5rem; border-radius: 8px;">
+                            <span>📦 Deployment updated</span> • 
+                            <span>🔄 Pod restarted</span> • 
+                            <span style="color: var(--color-healthy);">🟢 Pod back to Healthy</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                contentHtml += `
+                    <div class="diag-box" style="background: rgba(245, 158, 11, 0.05); border-color: rgba(245, 158, 11, 0.15)">
+                        <h4 style="color: var(--color-healing)">Processing Diagnosis</h4>
+                        <p>Self-healing triggers evaluated. Patch calculations pending...</p>
+                    </div>
+                `;
+            }
+
+            aiContainer.innerHTML = contentHtml;
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Trigger Crash simulation
+        async function triggerCrash() {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const podName = document.getElementById('podSelect').value;
+            const reason = document.getElementById('reasonInput').value;
+            const logSnippet = document.getElementById('logSnippetInput').value;
+            
+            const btn = document.getElementById('simulateBtn');
+            const btnText = document.getElementById('btnText');
+            
+            btn.disabled = true;
+            btnText.innerHTML = '<div class="loader-spinner"></div> Analyzing Telemetry...';
+
+            const headers = {};
+            const savedKey = sessionStorage.getItem('gemini_api_key');
+            if (savedKey) {
+                headers['X-Gemini-Api-Key'] = savedKey;
+            }
+
+            // Find target pod card in the DOM to trigger a visual transition sequence
+            const podCards = document.querySelectorAll('.pod-card');
+            let targetCard = null;
+            podCards.forEach(card => {
+                const headerText = card.querySelector('h3') ? card.querySelector('h3').innerText : '';
+                if (headerText.trim() === podName.trim()) {
+                    targetCard = card;
+                }
+            });
+
+            if (targetCard) {
+                // Instantly apply crashing style & shake animation
+                targetCard.className = 'pod-card status-crashing';
+                const badge = targetCard.querySelector('.pod-badge');
+                if (badge) {
+                    badge.className = 'pod-badge crashing';
+                    badge.innerText = 'CRASHING';
+                }
+                
+                // Increment crash counter locally for responsive UI feedback
+                const counterSpan = targetCard.querySelector('.crash-counter');
+                if (counterSpan) {
+                    const currentText = counterSpan.innerText;
+                    const match = currentText.match(/\d+/);
+                    const currentCount = match ? parseInt(match[0]) : 0;
+                    const newCount = currentCount + 1;
+                    counterSpan.innerText = `⚠️ ${newCount} Crash${newCount === 1 ? '' : 'es'}`;
+                    counterSpan.className = `crash-counter ${newCount === 1 ? 'warn' : 'critical'}`;
+                }
+            }
+
+            clearConsoleUi();
+            addLogEntry(`🚨 CRASH DETECTED: Pod '${podName}' crashed due to '${reason}'`, 'error');
+
+            // Send API call to backend asynchronously
+            const apiPromise = fetch(`${API_BASE}/crash?podName=${encodeURIComponent(podName)}&reason=${encodeURIComponent(reason)}&logSnippet=${encodeURIComponent(logSnippet)}`, {
+                method: 'POST',
+                headers: headers
+            }).then(async r => {
+                if (!r.ok) throw new Error(`HTTP Error: ${r.status}`);
+                return await r.json();
+            });
+
+            try {
+                // Phase 2: After 1.2s, transition to Orange HEALING state
+                await new Promise(resolve => setTimeout(resolve, 1200));
+
+                if (targetCard) {
+                    targetCard.className = 'pod-card status-healing';
+                    const badge = targetCard.querySelector('.pod-badge');
+                    if (badge) {
+                        badge.className = 'pod-badge healing';
+                        badge.innerText = 'HEALING';
+                    }
+                }
+
+                // Show SRE analyzing loader on diagnostics panel
+                const aiContainer = document.getElementById('aiOutputContainer');
+                aiContainer.innerHTML = `
+                    <div class="diag-box" style="background: rgba(245, 158, 11, 0.05); border-color: rgba(245, 158, 11, 0.15)">
+                        <h4 style="color: var(--color-healing)">🤖 SRE AI Diagnostics Engine</h4>
+                        <div style="display: flex; align-items: center; gap: 0.8rem; margin: 1rem 0;">
+                            <div class="loader-spinner" style="border-top-color: var(--color-healing); border-left-color: transparent; width: 20px; height: 20px;"></div>
+                            <span style="font-weight: 600;">Analyzing crash telemetry and generating patch...</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+                            • Querying Google Gemini AI Model...<br>
+                            • Parsing container logs & resources...<br>
+                            • Formulating Kubernetes strategic merge patch...
+                        </p>
+                    </div>
+                `;
+
+                addLogEntry(`Initiating Spring AI diagnostics via Google Gemini...`, 'warn');
+                addLogEntry(`Generating strategic merge patch recommendation...`, 'warn');
+
+                // Wait another 1.8 seconds (total 3 seconds) for the "wow" effect, and await backend response
+                const [data] = await Promise.all([
+                    apiPromise,
+                    new Promise(resolve => setTimeout(resolve, 1800))
+                ]);
+
+                // Phase 3: Apply final state returned from backend
+                renderUI(data);
+
+                const finalPod = data.pods.find(p => p.name === podName);
+                if (finalPod && finalPod.status === 'Escalated') {
+                    addLogEntry(`🚨 Escalated: Auto-healing threshold breached for ${podName}.`, 'error');
+                } else {
+                    addLogEntry(`Kubernetes Patch API call succeeded for deployment: ${podName}`, 'success');
+                    addLogEntry(`Telemetry analysis completed and pod healed successfully.`, 'success');
+                }
+
+            } catch (err) {
+                console.error("Error triggering crash:", err);
+                addLogEntry(`Failed to process crash telemetry: ${err.message}`, 'error');
+                // Refresh UI to restore correct state in case of failure
+                await refreshState();
+            } finally {
+                isAnimating = false;
+                btn.disabled = false;
+                btnText.innerHTML = '⚡ Trigger Crash Event';
+            }
+        }
+
+        // Reset simulation
+        async function resetSimulation() {
+            if (!confirm("Are you sure you want to restore the cluster registry back to original healthy states?")) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/reset`, { method: 'POST' });
+                const data = await response.json();
+                
+                clearConsoleUi();
+                renderUI(data);
+                
+                // Reset diagnostics UI
+                const aiContainer = document.getElementById('aiOutputContainer');
+                aiContainer.innerHTML = `
+                    <div class="diag-placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke-linecap="round"/>
+                        </svg>
+                        <p>No telemetry received yet.<br>Trigger a pod crash in the console to prompt AI diagnosis.</p>
+                    </div>
+                `;
+
+                addLogEntry("Simulation states reset. Cluster restored to default.", "success");
+            } catch (err) {
+                console.error("Error resetting simulation:", err);
+                addLogEntry("Failed to reset simulation state.", "error");
+            }
+        }
+    </script>
+</body>
+</html>

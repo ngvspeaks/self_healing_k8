@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: k8s-self-healing-agent
+  ai:
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:dummy-key-to-bypass-startup}
+        chat:
+          options:
+            model: gemini-1.5-flash
+
+server:
+  port: 8080
+
+agent:
+  mode: k8s
